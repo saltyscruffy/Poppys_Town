@@ -1009,15 +1009,29 @@ const STORY=[
  {cap:'Help Poppy collect stars, shop for outfits and win the fashion shows!',shot:()=>`<svg class="bg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">${SCENES.castle.d()}</svg><div class="actor" id="twirl" style="left:50%;transform:translateX(-50%);height:66%"></div><div class="ilogo" id="ilogo"><h1 class="logo">Poppy's Town</h1></div>`}];
 const TWIRL=[DEFAULT,{...DEFAULT,dress:{id:'gown',c:'#c48cff'},ex:{tiara:'#ffd23f'}},{...DEFAULT,hs:'buns',hc:'#ff7ab8',dress:{id:'mermaid',c:'#2ed3c0'},ex:{unicorn:'#ffa6cf'}},{...DEFAULT,dress:{id:'elf',c:'#ff5a5a'},ex:{antlers:'#a0642e'}},{...DEFAULT,hs:'long',dress:{id:'witch',c:'#4a3f6b'},ex:{witchhat:'#4a3f6b'}},{...DEFAULT,dress:{id:'snow',c:'#a6e3ff'},ex:{crown:'#ffd23f'}}];
 let shotI=-1,shotT=null,twT=null,introDone=null;
-function speak(t){try{if(!S.voice||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.92;u.pitch=1.15;speechSynthesis.speak(u)}catch(e){}}
+/* narration: a recorded story file if one exists (audio/story1.mp3 ...), otherwise the device's friendliest voice */
+let narr=null,bestVoice=null;
+function pickVoice(){try{const vs=speechSynthesis.getVoices();if(!vs.length)return;const score=v=>{const n=(v.name+' '+v.voiceURI).toLowerCase();let s=0;if(/^en/i.test(v.lang))s+=20;if(/en[-_]gb/i.test(v.lang))s+=8;
+ if(/natural|neural|enhanced|premium|online/.test(n))s+=30;if(/female|woman|girl|child|kid/.test(n))s+=25;
+ if(/libby|sonia|maisie|hazel|serena|kate|samantha|karen|moira|tessa|fiona|aria|jenny|ava|zira|susan|martha|google uk english female/.test(n))s+=20;
+ if(/male|daniel|fred|alex|george|ryan|guy|thomas|oliver|arthur|david|mark/.test(n)&&!/female/.test(n))s-=40;return s};bestVoice=[...vs].sort((a,b)=>score(b)-score(a))[0]}catch(e){}}
+try{if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}}catch(e){}
+function stopNarr(){try{if(narr){narr.pause();narr=null}speechSynthesis.cancel()}catch(e){}}
+function speak(t,i,done){stopNarr();if(!S.voice){done&&done(0);return}
+ const a=new Audio('audio/story'+(i+1)+'.mp3');let ok=false;a.onplaying=()=>{ok=true};a.onended=()=>done&&done(a.duration||0);
+ a.onerror=()=>{if(!ok)tts(t)};narr=a;a.play().catch(()=>{if(!ok)tts(t)})}
+function tts(t){try{if(!window.speechSynthesis)return;speechSynthesis.cancel();
+ const bits=t.match(/"[^"]+"|[^,.!?"]+[,.!?]*/g)||[t];
+ bits.forEach((b,k)=>{const q=/^"/.test(b.trim()),u=new SpeechSynthesisUtterance(b.replace(/"/g,'').trim());if(!u.text)return;if(bestVoice){u.voice=bestVoice;u.lang=bestVoice.lang}
+  u.pitch=q?1.75:1.5+(k%2)*.12;u.rate=q?.95:.86+(/!/.test(b)?.08:0);u.volume=1;speechSynthesis.speak(u)})}catch(e){}}
 function playIntro(then){introDone=then;show('intro');stopMusic();$('#film').innerHTML=STORY.map((s,i)=>`<div class="shot" id="shot${i}">${s.shot()}<div class="cap">${s.cap}</div></div>`).join('');$('#idots').innerHTML=STORY.map(()=>'<i></i>').join('');shotI=-1;nextShot()}
 function nextShot(){clearTimeout(shotT);clearInterval(twT);shotI++;if(shotI>=STORY.length){endIntro();return}
  document.querySelectorAll('.shot').forEach((e,i)=>e.classList.toggle('on',i===shotI));document.querySelectorAll('#idots i').forEach((e,i)=>e.classList.toggle('on',i<=shotI));
- speak(STORY[shotI].cap);tone(523+shotI*80,.3,'sine',.08);
+ const si=shotI;speak(STORY[shotI].cap,shotI,d=>{if(si===shotI&&d>0){clearTimeout(shotT);shotT=setTimeout(nextShot,900)}});tone(523+shotI*80,.3,'sine',.08);
  if(shotI===2)document.querySelectorAll('.jpop').forEach((j,i)=>setTimeout(()=>{j.classList.add('on');sfx.pop()},600+i*700));
  if(shotI===4){let k=0;const tw=$('#twirl');const put=()=>{tw.innerHTML=dollSVG(TWIRL[k%TWIRL.length],'0 0 200 360',true);k++;sfx.pop()};put();twT=setInterval(put,800);setTimeout(()=>{$('#ilogo').classList.add('on');sfx.chime();confetti(innerWidth/2,innerHeight/4,90)},2600)}
- shotT=setTimeout(nextShot,shotI===4?6500:5600)}
-function endIntro(){clearTimeout(shotT);clearInterval(twT);try{speechSynthesis.cancel()}catch(e){}S.seenIntro=true;save();const f=introDone;introDone=null;fade(()=>{(f||openMenu)()})}
+ shotT=setTimeout(nextShot,(shotI===4?6500:5600)+(S.voice?1500:0))}
+function endIntro(){clearTimeout(shotT);clearInterval(twT);stopNarr();S.seenIntro=true;save();const f=introDone;introDone=null;fade(()=>{(f||openMenu)()})}
 $('#iskip').onclick=e=>{e.stopPropagation();sfx.pop();endIntro()};
 $('#film').onclick=()=>nextShot();
 function openMenu(){show('menu');$('#menuBg').innerHTML=SCENES.garden.d()+`<rect width="400" height="300" fill="#fff" opacity=".25"/>`;$('#mdoll').innerHTML=dollSVG(L,'0 0 200 360',true);hud();startMusic();$('#mClose').style.display=''}
