@@ -35,19 +35,24 @@ jobs:
           VERSION_CODE: ${{ github.run_number }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          ./gradlew assembleRelease bundleRelease --no-daemon
           cp app/build/outputs/apk/release/app-release.apk ../PoppysTown.apk
+          cp app/build/outputs/bundle/release/app-release.aab ../PoppysTown.aab
 
       - uses: actions/upload-artifact@v4
         with:
           name: PoppysTown-apk
-          path: PoppysTown.apk
+          path: |
+            PoppysTown.apk
+            PoppysTown.aab
 
       - name: Publish download
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: Poppy's Town build ${{ github.run_number }}
-          body: Download PoppysTown.apk below and open it on the Android phone or Fire tablet to install or update.
+          body: PoppysTown.apk is for installing directly on a tablet. PoppysTown.aab is the store upload file. Download PoppysTown.apk below and open it on the Android phone or Fire tablet to install or update.
           make_latest: true
-          files: PoppysTown.apk
+          files: |
+            PoppysTown.apk
+            PoppysTown.aab
