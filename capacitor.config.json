@@ -1,0 +1,8 @@
+{
+  "appId": "com.saltyscruffy.poppystown",
+  "appName": "Poppy's Town",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#fff0f7"
+  }
+}

@@ -25,3 +25,13 @@ Open `index.html` in a modern browser. Progress is saved in that browser. With G
 | Hopscotch Hop | 2 per round |
 
 `fonts/` holds the Fredoka font (SIL Open Font Licence) so the game also looks right offline.
+
+## Android and Fire tablet app
+Every push to `main` builds an Android app with GitHub Actions (Capacitor wraps the game). The Back button returns to town.
+
+Direct download of the newest version:
+https://github.com/saltyscruffy/Poppys_Town/releases/latest/download/PoppysTown.apk
+
+Each build is signed with the same key (`android/app/poppystown.keystore`), so a new version installs over the old one and keeps saved progress.
+
+To build locally: `npm ci`, `npm run sync`, then open `android/` in Android Studio.

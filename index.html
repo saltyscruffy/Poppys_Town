@@ -492,7 +492,11 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function sndIcon(){document.querySelectorAll('.sndBtn').forEach(b=>b.innerHTML=S.sound?'<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#ff4f9a"/><path d="M16 8q3 4 0 8M18.5 5.5q5 6.5 0 13" stroke="#ff4f9a" stroke-width="2" fill="none" stroke-linecap="round"/></svg>':'<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#b9a"/><path d="M16 9l6 6M22 9l-6 6" stroke="#b9a" stroke-width="2" stroke-linecap="round"/></svg>')}
 document.querySelectorAll('.sndBtn').forEach(b=>b.onclick=()=>{S.sound=!S.sound;sndIcon();save();sfx.pop()});
 let view='town';
-function show(v){view=v;['town','room','show','mini'].forEach(id=>$('#'+id).classList.toggle('on',id===v));if(v==='town')resize()}
+function show(v){view=v;['town','room','show','mini'].forEach(id=>$('#'+id).classList.toggle('on',id===v));
+ try{if(v!=='town'&&!location.hash)location.hash=v;else if(v==='town'&&location.hash)history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+ if(v==='town')resize()}
+addEventListener('hashchange',()=>{if(location.hash||view==='town')return;if($('#ov').classList.contains('on')&&!$('#ov').dataset.lock)closeOv();
+ if(view==='room')leaveRoom();else if(view==='mini')mgLeave();else if(view==='show')location.hash='show'});
 
 /* ---------- room (house, shops, show dressing room) ---------- */
 const TABS=[
